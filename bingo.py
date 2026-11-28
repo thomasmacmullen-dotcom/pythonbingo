@@ -1,13 +1,38 @@
 ############# Python Bingo ######################
-# Beta Version .7
+# Beta Version .8
 # Changes:
-# 1. Added error checking to showmenu and gametype
-# 2. Added file to keep track of called numbers
-# 3. After a number is entered, card redraws
-# 4. Added checkbingo function
+# 1. Added ANSI escape sequences for colored text and clear screen
+# 2. Added marknumber function to track marked numbers
+# 3. Added formatcell function to handle cell formatting
+# 4. Improved separation of program logic and presentation
+#################################################
 
 
 import random
+
+
+RED = "\033[31m"
+RESET = "\033[0m"
+
+def clearscreen():
+    print("\033[2J\033[H", end="", flush=True)
+
+def marknumber(B, I, N, G, O, numbercalled, markednumbers):
+
+    numbercalled = numbercalled.upper().strip()
+
+    if checkbingo(B, I, N, G, O, numbercalled):
+        number = int(numbercalled[1:])
+
+        if number not in markednumbers:
+            markednumbers.append(number)
+
+def formatcell(value, markednumbers):
+
+    if value == "FREE" or value in markednumbers:
+        return f"{RED}{value:^6}{RESET}"
+    else:
+        return f"{value:^6}"
 
 def checkbingo(B, I, N, G, O, numbercalled):
 
@@ -49,18 +74,23 @@ def openfile():
         with open('callednumbers.txt', 'w') as file:
             return file
 
-def printcard(B, I, N, G, O):
-    # Print the Bingo card
-    print("=================================")
-    print("  B     I     N     G     O")
-    print("=================================")
+def printcard(B, I, N, G, O, markednumbers):
+
+    clearscreen()
+
+    print("=" * 30)
+    print(f"{'B':^6}{'I':^6}{'N':^6}{'G':^6}{'O':^6}")
+    print("=" * 30)
 
     for row in range(5):
-        print(f"{str(B[row]):^6}{str(I[row]):^6}"
-              f"{str(N[row]):^6}{str(G[row]):^6}"
-              f"{str(O[row]):^6}")
+        print(formatcell(B[row], markednumbers),
+              formatcell(I[row], markednumbers),
+              formatcell(N[row], markednumbers),
+              formatcell(G[row], markednumbers),
+              formatcell(O[row], markednumbers),
+              sep="")
 
-    print("=================================")
+    print("=" * 30)
 
 def gametype():
     gametype = {
@@ -94,6 +124,7 @@ def gametype():
 
 
 def showmenu():
+    clearscreen()
     print("=================================")
     print("======= Welcome to Bingo! =======")
     print("Choose 1 to call numbers")
@@ -120,23 +151,18 @@ def get_bingo_numbers():
 
 
 def callnumber():
-    try:
-        with open('callednumbers.txt', 'a') as file:
+    callednumbers = []
+    bingonumbers = get_bingo_numbers()
+    while True:
+        number = random.choice(bingonumbers)
+        callednumbers.append(number)
+        print(number)
+        bingonumbers.remove(number)
+        bingodone = input("Called Bingo (y/n)").lower()
+        if bingodone == 'y':
+            print(callednumbers)
+            break
 
-            callednumbers = []
-            bingonumbers = get_bingo_numbers()
-            while True:
-                number = random.choice(bingonumbers)
-                callednumbers.append(number)
-                file.write(f"{number}\n")
-                print(number)
-                bingonumbers.remove(number)
-                bingodone = input("Called Bingo (y/n)").lower()
-                if bingodone == 'y':
-                    print(callednumbers)
-                    break
-    except FileNotFoundError:
-        openfile()
 
 def create_card():
     # Generate five columns of random numbers
@@ -150,23 +176,35 @@ def create_card():
     # We overwrite N[2] which was actually assigned a number
     # Possibly correct that behavior if needed
     N[2] = "FREE"
-
-    printcard(B, I, N, G, O)
     return B, I, N, G, O
 
 def main():
+
     if showmenu() == 1:
         callnumber()
+
     else:
-        numbercalled = "0"
+        markednumbers = []
+
         mygametype = gametype()
         B, I, N, G, O = create_card()
+
         bingocard = [B, I, N, G, O]
-        while numbercalled != "BINGO":
+
+        printcard(B, I, N, G, O, markednumbers)
+
+        while True:
+
             numbercalled = input("Enter the number called: ")
-            print(numbercalled)
-            isoncard = checkbingo(B,I,N,G,O, numbercalled)
-            printcard(B, I, N, G, O)
+            numbercalled = numbercalled.upper().strip()
+
+            if numbercalled == "BINGO":
+                break
+
+            marknumber(B, I, N, G, O,
+                       numbercalled, markednumbers)
+
+            printcard(B, I, N, G, O, markednumbers)
 
 if __name__ == "__main__":
     main()
