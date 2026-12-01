@@ -1,0 +1,54 @@
+# Changelog
+
+This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
+
+## Beta 0.9
+
+### Added
+- Winning-pattern detection and claim validation for vertical, horizontal, diagonal, and full-card games.
+- The ismarked() helper to treat the FREE cell as marked.
+- Caller dashboard with latest ball, recent history, remaining-ball count, and full number board.
+- Animated ball picker with progressively longer frame delays and an ANIMATE setting.
+- Unicode feedback for winning patterns (🎉), confirmed wins (🏆), and invalid claims (🚫).
+- Exit option and return-to-menu navigation.
+
+### Changed
+- Renamed the previous individual-number check to checknumber(); checkbingo() now validates winning patterns.
+- Caller controls now use ENTER to draw, B to confirm a claim, and Q to quit.
+- Called numbers appear in green on the caller board without asterisks.
+- Input feedback persists across card and caller redraws.
+
+### Fixed
+- Invalid BINGO claims no longer end player sessions.
+- Exhausting the ball pool ends the caller session without attempting another random draw.
+- Duplicate marks remain prevented, and invalid ball identifiers are rejected.
+
+### Deferred
+- File persistence and automated verification against the caller's actual draw history.
+
+## Beta 0.8
+
+- Added ANSI colors and ANSI screen clearing.
+- Improved card formatting and alignment.
+- Introduced marknumber() and formatcell().
+- Displayed marked numbers and FREE in red while preserving card values.
+- Prevented duplicate marks and improved separation of logic and presentation.
+- Deferred unfinished file handling.
+
+## Beta 0.7
+
+- Added error checking to showmenu() and gametype().
+- Introduced preliminary file-handling code for called numbers.
+- Added automatic card redraw after entry.
+- Added the original checkbingo() function for individual-number lookup.
+
+## Beta 0.6
+
+- Moved card printing into its own function.
+- Added a dictionary of game types and game selection.
+- Introduced main() to improve organization.
+
+## Beta 0.5
+
+- Initial documented beta.
+- Implemented basic number calling, randomized card generation, and a terminal menu.
