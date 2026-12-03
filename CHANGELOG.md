@@ -2,6 +2,25 @@
 
 This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
 
+## Beta 0.10
+
+### Added
+- Redesigned main menu, multicolored logo, Unicode icons, animated startup and About screen.
+- JSON persistence for multiple caller and player sessions, automatic saving, manual saving and resuming games.
+- Completed game history, unique game IDs and timestamps.
+- Caller-side winning-pattern selection, dashboard display, pattern-specific confirmation and persistence.
+- Save-file validation, temporary-file replacement and file error handling.
+
+### Changed
+- Caller and player controls now support saving and returning to the menu.
+- Restored caller sessions reconstruct the remaining ball pool from called numbers.
+- Older caller saves without a game type prompt for selection upon restoration.
+- Startup and picker animations respect the ANIMATE setting.
+
+### Known limitations
+- Caller and player sessions remain independent; caller-side verification is manual.
+- Concurrent writes to local save files are not supported safely.
+
 ## Beta 0.9
 
 ### Added
