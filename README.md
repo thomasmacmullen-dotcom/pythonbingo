@@ -2,51 +2,25 @@
 
 ## A Python Programming Teaching Aid
 
-**Current Version: Beta 0.9 | Active Development | Educational Project**
+**Current Version: Beta 0.10 | Personality and Persistence | Active Development**
 
-Python Bingo is a terminal-based Bingo application developed as a teaching aid for introductory Python programming students. It demonstrates how fundamental programming concepts work together in a familiar, interactive application without requiring third-party libraries.
+Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-Rather than presenting a finished application, the project is developed incrementally. Each beta introduces functionality, improves existing code, or addresses limitations. Students can observe the software development process, including debugging, testing, code organization, and iterative improvement.
+## What's New in Beta 0.10?
 
-## What's New in Beta 0.9?
+- Redesigned six-option main menu with Unicode icons, colorful logo and animated startup.
+- Automatic JSON saving for independent caller and player sessions.
+- Multiple saved games, resume functionality, and completed game history.
+- Caller selects a winning pattern before the first draw; the pattern appears on the dashboard, confirmation prompt, saved-game list and history.
+- Unique game IDs and timestamps.
+- Save-file validation, temporary-file replacement and file error handling.
+- About screen and graceful interruption handling.
 
-- Automatic winning-pattern detection for vertical, horizontal, diagonal, and full-card games.
-- Validation of a player's BINGO claim against the selected winning pattern.
-- Redesigned caller station with the latest ball, eight recent calls, counts of called and remaining balls, and a complete 75-number board.
-- Green highlighting of called numbers, without asterisks.
-- Animated ball picker that previews available balls and gradually slows before the actual draw.
-- Persistent status and input feedback across screen redraws.
-- Improved menu navigation, replay, and handling of all 75 balls being called.
-- Unicode symbols for winning-pattern notifications, confirmed wins, and invalid claims.
+See [CHANGELOG.md](CHANGELOG.md) for the full development history.
 
-See [CHANGELOG.md](CHANGELOG.md) for the development history.
+## Requirements and Running
 
-## Educational Objectives
-
-Students can use this project to:
-
-- Practice functions, lists, dictionaries, loops, conditional statements, and exception handling.
-- Generate random numbers and prevent duplicate selections.
-- Work with nested lists and row, column, and diagonal indexing.
-- Understand Boolean functions, generator expressions, and the built-in all() function.
-- Create aligned terminal output using formatted strings, ANSI escape sequences, and Unicode.
-- Explore animation using timing, carriage returns, and output buffering.
-- Separate application data, logic, and presentation.
-- Recognize the importance of testing, debugging, and incremental development.
-
-## Requirements
-
-- Python 3.6 or later (formatted string literals require Python 3.6 or newer).
-- A terminal supporting ANSI colors and screen clearing, preferably with UTF-8 and emoji support.
-- No third-party Python packages.
-
-The program uses the standard-library modules `random`, `time`, and `sys`.
-
-Windows Terminal, macOS Terminal, Linux terminals, and the Visual Studio Code integrated terminal are suitable environments. Some IDE output windows may not support every terminal feature.
-
-## Running the Program
-
-Clone or download the repository:
+Python 3.7 or later is required (the code uses str.isascii()). A modern ANSI-compatible, UTF-8-capable terminal and a currently supported Python version are recommended. No third-party packages are needed.
 
 ```bash
 git clone https://github.com/thomasmacmullen-dotcom/pythonbingo.git
@@ -54,47 +28,42 @@ cd pythonbingo
 python bingo.py
 ```
 
-On systems where Python 3 is invoked using `python3`, run:
+Use `python3 bingo.py` if required on your system. Windows Terminal, macOS Terminal, Linux terminals and the VS Code integrated terminal are suitable. Emoji width and ANSI behavior vary by environment.
 
-```bash
-python3 bingo.py
-```
+## Main Menu
 
-## How to Play
+| Option | Action |
+|---|---|
+| 1 | Call Bingo Numbers |
+| 2 | Create New Bingo Card |
+| 3 | Load Saved Game |
+| 4 | View Game History |
+| 5 | About Python Bingo |
+| 6 | Exit |
 
-The main menu provides three options:
+The startup logo animates once on launch. Set `ANIMATE = False` in the source to disable both startup and ball-picker animations.
 
-```text
-=================================
-======= Welcome to Bingo! =======
-1. Call numbers
-2. Create card
-3. Exit
-```
+## Playing Bingo
 
 ### Caller Station
 
-Select option 1 to start calling numbers. The caller dashboard displays the latest ball, the eight most recent calls, the number of balls called and remaining, and a board containing all 75 numbers. Previously called numbers appear in green.
+Choose the winning pattern before drawing. The dashboard displays the selected pattern, last ball, eight recent calls, called and remaining counts, and the full 75-number board. Called numbers are green. The animation previews available balls without removing them; only the final selection removes a ball.
 
-```text
-ENTER: Draw | B: Bingo claimed | Q: Quit:
-```
-
-| Control | Action |
+| Command | Action |
 |---|---|
-| ENTER | Animate the picker and draw one available ball |
-| B | Ask the caller to confirm whether a winning card has been verified |
-| Q | End the caller session |
+| ENTER | Draw another ball |
+| B | Confirm a claimed win after manually checking the card against the selected pattern |
+| S | Save the current game |
+| Q | Save and return to the menu |
+| X | Leave without saving the latest changes after confirmation |
 
-The animation displays temporary samples of available balls, without removing them. Only the final random selection is removed from the pool, preventing duplicate calls.
-
-The session automatically ends when all 75 balls have been called. The caller can then return to the main menu.
+The session automatically ends when all 75 balls have been called. The caller should announce the selected pattern to players.
 
 ### Player Station
 
-Select option 2 and choose a game type. The program generates a randomized 5 × 5 Bingo card with a FREE center square.
+Choose the same pattern as the caller and create a random 5 × 5 card. The FREE center is automatically marked. Enter calls such as B7 or G55; matching numbers are marked in red. The application validates input and prevents duplicate marks.
 
-| Column | Number range |
+| Column | Range |
 |---|---|
 | B | 1–15 |
 | I | 16–30 |
@@ -102,165 +71,120 @@ Select option 2 and choose a game type. The program generates a randomized 5 × 
 | G | 46–60 |
 | O | 61–75 |
 
-Example card:
-
-```text
-==============================
-         PYTHON BINGO
-           Vertical
-==============================
-  B     I     N     G     O
-==============================
-  7     23    38    52    71
-  12    19    33    48    64
-  3     26   FREE   55    68
-  15    17    42    60    73
-  9     30    45    47    62
-==============================
-```
-
-Enter each called number, such as `B7` or `G55`. Matching numbers are marked in red, as is the FREE square. Input is normalized to uppercase, and the program reports invalid calls, numbers not on the card, and numbers already marked.
-
-Enter `BINGO` to claim a win. The program validates the claim against the chosen game type. Enter `Q` to return to the main menu.
+| Command | Action |
+|---|---|
+| BINGO | Validate a winning claim |
+| S | Save the current game |
+| Q | Save and return to the menu |
+| X | Leave without saving the latest changes after confirmation |
 
 ### Winning Patterns
 
-| Game type | Winning condition |
+| Type | Condition |
 |---|---|
 | Vertical | Any complete column |
 | Horizontal | Any complete row |
 | Diagonal | Either complete diagonal |
 | Full Card | All 24 numbered squares marked |
 
-The FREE space automatically counts as marked for every pattern.
+The FREE space counts as marked. 🎉 indicates a detected winning pattern, 🏆 a confirmed win, and 🚫 an invalid claim.
 
-### Unicode Feedback
+## Saving and Restoring Games
 
-| Symbol | Meaning |
-|---|---|
-| 🎉 | Winning pattern detected; enter BINGO to claim it |
-| 🏆 | Winning pattern confirmed |
-| 🚫 | Invalid Bingo claim; continue playing |
+Progress is saved automatically when a session starts and during play. Manual saves are also available. The data directory is created in the user's home directory:
 
-## Python Concepts Demonstrated
+```text
+.pythonbingo/
+    saved_games.json
+    game_history.json
+```
+
+Each game has a unique ID, mode, start timestamp and saved timestamp when successfully saved. Caller games store the selected game type and called numbers; player games store the selected game type, card columns and marked numbers. Completed games record their result and finish timestamp.
+
+Choose Load Saved Game to resume an unfinished session. The caller reconstructs the available ball pool from previously called numbers, preventing repeated draws. Older caller saves without a game type prompt for a selection when resumed.
+
+Game History displays completed sessions, patterns and results. JSON data is local to the user's computer. The program validates stored records and uses temporary files before replacing existing files. Invalid records cause an error rather than being silently overwritten.
+
+Leaving with X does not delete existing autosaves. Interrupted sessions can be resumed from the last successful save.
+
+## Educational Concepts
 
 | Concept | Application |
 |---|---|
-| Lists and nested lists | Bingo columns, cards, available balls, and marked numbers |
-| Dictionaries | Game types and column lookup |
-| Functions and parameters | Modular responsibilities and passing game state |
-| Default parameters | Optional interface status messages |
-| Loops and conditionals | Menus, card display, and game logic |
-| Exception handling | Validating numeric menu and call input |
-| List comprehensions and enumerate() | Generating the ball pool and displaying the board |
-| Generator expressions and all() | Evaluating complete winning patterns |
-| Random sampling and selection | Creating cards, animation previews, and ball draws |
-| Formatted strings | Aligned cells and status messages |
-| ANSI escape sequences | Colors and screen clearing |
-| Unicode | Visual feedback symbols |
-| time.sleep() | Animation timing |
-| Carriage return and flush=True | In-place animation and immediate output |
-| sys.stdout.isatty() | Skipping animation when output is not an interactive terminal |
+| Lists, dictionaries and nested lists | Cards, game state and structured records |
+| Functions and default parameters | Modular gameplay and resuming sessions |
+| Loops and conditionals | Menus, input and game logic |
+| Generator expressions and all() | Winning-pattern detection |
+| random, enumerate() and zip() | Cards, ball selection and logo |
+| ANSI escape sequences, Unicode and formatted strings | Terminal presentation |
+| time.sleep(), carriage returns and flush=True | Animation |
+| json.load() and json.dump() | Reading and writing game data |
+| pathlib | Cross-platform data paths and file replacement |
+| datetime | Timestamping sessions |
+| uuid4() | Unique game IDs |
+| Sets | Duplicate detection and completed-session filtering |
+| Exception handling | Invalid input, file errors and interruption |
 
-## Design: Separation of Data and Presentation
+### Separation of Data and Presentation
 
-The card is stored as five columns, rather than five rows. A separate list tracks marked numbers, preserving the original card values.
-
-```python
-bingocard = [B, I, N, G, O]
-markednumbers = [7, 23, 55]
-```
-
-The helper function determines whether a cell counts as marked:
+Cards are stored as five columns, with a separate list of marked numbers. The same helper determines whether cells count as marked for display and game rules:
 
 ```python
 def ismarked(value, markednumbers):
     return value == "FREE" or value in markednumbers
 ```
 
-Both visual formatting and winning-pattern detection use this same rule. This illustrates how reusable logic can keep presentation and game rules consistent.
+Horizontal Bingo examines a fixed row across the five columns. Vertical and diagonal patterns use different indexing. This provides practical examples of two-dimensional data and Boolean logic.
 
-For example, horizontal Bingo is evaluated by looking at a fixed row across all five columns:
+### Function Reference
 
-```python
-for row in range(5):
-    if all(ismarked(bingocard[col][row], markednumbers)
-           for col in range(5)):
-        return True
-```
-
-## Terminal Animation
-
-The picker uses random samples, formatted strings, a carriage return, and progressively longer delays to simulate mixing balls.
-
-```python
-time.sleep(0.045 + frame * 0.012)
-```
-
-The animation is skipped when standard output is not an interactive terminal. To disable it manually, change the constant near the top of the source code:
-
-```python
-ANIMATE = False
-```
-
-## Function Reference
-
-| Function | Responsibility |
+| Functions | Responsibility |
 |---|---|
-| main() | Controls menu navigation and application lifecycle |
-| showmenu() | Displays and validates the main menu |
-| gametype() | Selects and validates a winning pattern |
-| get_bingo_numbers() | Generates the 75 legal ball identifiers |
-| callnumber() | Manages the caller session and draws balls |
-| printcaller() | Displays the caller dashboard |
-| animate_picker() | Previews available balls with terminal animation |
-| create_card() | Generates five randomized columns and a FREE center |
-| playcard() | Manages the player session and claims |
-| printcard() | Displays the player card and status messages |
-| checknumber() | Checks whether a called number is on the card |
-| marknumber() | Validates calls and tracks matching numbers |
-| ismarked() | Tests whether a cell counts as marked |
-| checkbingo() | Evaluates the selected winning pattern |
-| formatcell() | Formats individual cells and applies color |
-| clearscreen() | Clears the terminal and resets the cursor position |
+| main, showmenu, startup, logo, about | Navigation and presentation |
+| gametype, get_bingo_numbers, create_card | Game setup |
+| callnumber, printcaller, animate_picker | Caller gameplay and presentation |
+| playcard, printcard, formatcell | Player gameplay and presentation |
+| checknumber, marknumber, ismarked, checkbingo | Validation and winning rules |
+| clearscreen | Terminal control |
+| timestamp, new_game | Session metadata |
+| read_records, write_records, validate_game | JSON storage and validation |
+| save_game, autosave, finish_game | Session persistence and completion |
+| load_game, view_history | Restoring sessions and viewing results |
 
 ## Suggested Student Activities
 
-- Change ANSI foreground or background colors and observe how alignment behaves.
-- Replace ASCII borders with Unicode box-drawing characters.
-- Experiment with the animation frame count and delay.
-- Trace horizontal and diagonal indexing by hand.
-- Create test cards that demonstrate valid and invalid winning patterns.
-- Rewrite a generator expression using a conventional loop.
-- Add another winning pattern, such as four corners.
-- Design a file format for saving called numbers and player cards.
+- Change ANSI colors or Unicode decorations.
+- Experiment with the animation timing.
+- Trace winning-pattern indexing and create test cases.
+- Inspect the JSON files after saving and resuming a game.
+- Explain how the caller reconstructs the remaining ball pool.
+- Test missing or malformed save files using disposable test data.
+- Add a new winning pattern or design an accessibility-friendly display.
 
 ## Known Limitations
 
-- Caller and player sessions are independent; there is no network connection or shared game state.
-- The caller manually verifies a player's winning card. Player-side validation checks marked cells, not whether the caller actually drew those numbers.
-- Cards and called-number histories are kept in memory and are not saved between sessions.
-- Color-only marking may be difficult to distinguish for some users or in terminals without ANSI support.
-- Unicode emoji display and character widths vary by terminal and font.
-- Automated tests are not currently included in the repository.
+- Caller and player sessions are independent; no network synchronization or automatic caller-side card verification is provided.
+- Player claims validate marked cells, not the caller's actual draw history.
+- Simultaneous processes writing the same data files are not supported safely.
+- File errors can prevent saving or recording completion; users should heed error messages.
+- ANSI colors and emoji rendering vary by terminal; color-only marking may be inaccessible.
+- The repository does not yet include an automated test suite.
 
-## Proposed Development Roadmap
+## Proposed Roadmap
 
-| Version | Proposed focus |
+| Version | Focus |
 |---|---|
-| Beta 0.9 | Winning patterns, caller interface, animation, and Unicode |
-| Beta 0.10 | File handling and data persistence |
-| Beta 0.11 | Saved games and game statistics |
-| Beta 0.12 | Automated testing and final refinements |
+| Beta 0.10 | Personality and persistence |
+| Beta 0.11 | Game management, validation and statistics |
+| Beta 0.12 | Customization and accessibility |
+| Beta 0.13 | Automated testing and code refinement |
 | Version 1.0 | First stable release |
 
-Future milestones are plans, not guarantees. Additional opportunities include multiple cards, improved accessibility, and shared caller/player game state.
+Future milestones are proposed, not guarantees.
 
 ## Development Philosophy
 
-A working application does not have to be complicated from the beginning. Python Bingo began with basic number calling and card generation, and each version builds on that foundation.
-
-The goal is not simply to create a Bingo game. It is to show how a relatively simple idea can evolve into a more sophisticated application through incremental development.
+A working application does not need to be complicated from the beginning. Python Bingo began with basic number calling and card generation; each beta builds upon that foundation. The goal is to teach how a simple idea evolves into a more sophisticated application through incremental development.
 
 ## Author
 
