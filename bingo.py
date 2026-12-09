@@ -1,17 +1,20 @@
 ############# Python Bingo ######################
-# Beta Version .10
+# Beta Version .11
 # Changes:
 # 1. Redesigned main menu and animated startup
 # 2. Added JSON save and resume for caller and player
 # 3. Added completed game history and about screen
 # 4. Added save-file validation and error handling
 # 5. Added caller game type selection and persistence
+# Beta .11: multiple cards, card IDs, verification, reports and saved-game management
 #################################################
 
 import random
 import time
 import sys
 import json
+import hashlib
+import csv
 from pathlib import Path
 from datetime import datetime
 from uuid import uuid4
@@ -24,12 +27,12 @@ BLUE = "\033[34m"
 MAGENTA = "\033[35m"
 CYAN = "\033[36m"
 BOLD = "\033[1m"
-VERSION = "0.10"
+VERSION = "0.11"
 ANIMATE = True
 DATA_DIR = Path.home() / ".pythonbingo"
 SAVE_FILE = DATA_DIR / "saved_games.json"
 HISTORY_FILE = DATA_DIR / "game_history.json"
-GAME_TYPES = {1: "Vertical", 2: "Horizontal", 3: "Diagonal", 4: "Full Card"}
+GAME_TYPES = {1: "Vertical", 2: "Horizontal", 3: "Diagonal", 4: "Full Card", 5: "Four Corners", 6: "X Pattern", 7: "Postage Stamp"}
 
 
 def clearscreen():
@@ -65,24 +68,67 @@ def ismarked(value, markednumbers):
     return value == "FREE" or value in markednumbers
 
 
+def winning_patterns(kind):
+    # Coordinates are (column, row). Postage stamp means any 2x2 corner.
+    if kind == 1:
+        return [[(c, r) for r in range(5)] for c in range(5)]
+    if kind == 2:
+        return [[(c, r) for c in range(5)] for r in range(5)]
+    diagonals = [[(i, i) for i in range(5)], [(i, 4-i) for i in range(5)]]
+    if kind == 3:
+        return diagonals
+    if kind == 4:
+        return [[(c, r) for c in range(5) for r in range(5)]]
+    if kind == 5:
+        return [[(0, 0), (0, 4), (4, 0), (4, 4)]]
+    if kind == 6:
+        return [diagonals[0] + diagonals[1]]
+    if kind == 7:
+        return [[(c+i, r+j) for i in range(2) for j in range(2)]
+                for c in (0, 3) for r in (0, 3)]
+    return []
+
+
 def checkbingo(bingocard, markednumbers, mygametype):
-    # The card is stored as five columns, not five rows.
-    if mygametype == 1:
-        for column in bingocard:
-            if all(ismarked(value, markednumbers) for value in column):
-                return True
-    elif mygametype == 2:
-        for row in range(5):
-            if all(ismarked(bingocard[col][row], markednumbers) for col in range(5)):
-                return True
-    elif mygametype == 3:
-        if all(ismarked(bingocard[i][i], markednumbers) for i in range(5)):
-            return True
-        if all(ismarked(bingocard[i][4-i], markednumbers) for i in range(5)):
-            return True
-    elif mygametype == 4:
-        return all(ismarked(value, markednumbers) for column in bingocard for value in column)
-    return False
+    return any(all(ismarked(bingocard[c][r], markednumbers) for c, r in pattern)
+               for pattern in winning_patterns(mygametype))
+
+
+def card_id(card):
+    # Stable readable fingerprint; not a cryptographic proof of prior registration.
+    raw = json.dumps(card, separators=(",", ":"))
+    code = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12].upper()
+    return "-".join(code[i:i+4] for i in range(0, 12, 4))
+
+
+def verify_card(card, calls, kind):
+    validate_card(card, [])
+    if kind not in GAME_TYPES or any(call not in get_bingo_numbers() for call in calls):
+        raise ValueError("Invalid pattern or called number.")
+    return checkbingo(card, {int(call[1:]) for call in calls}, kind)
+
+
+def enter_claim(calls, kind):
+    print("Enter the claimant's card ID and columns in printed top-to-bottom order.")
+    claimed = input("Card ID (Q cancels): ").strip().upper()
+    if claimed == "Q":
+        return None
+    card = []
+    try:
+        for letter in "BINGO":
+            parts = input(f"{letter} column (five values, FREE in center): ").upper().split()
+            card.append([x if x == "FREE" else int(x) for x in parts])
+        validate_card(card, [])
+        if card_id(card) != claimed:
+            print("Card ID does not match the submitted card.")
+            return None
+        if not verify_card(card, calls, kind):
+            print("No winning pattern using the actual calls.")
+            return None
+        return claimed
+    except ValueError as error:
+        print(f"Invalid card: {error}")
+        return None
 
 
 def formatcell(value, markednumbers):
@@ -116,12 +162,12 @@ def gametype():
         print(f"{number}. {game}")
     while True:
         try:
-            choice = int(input("Enter your choice (1-4): "))
+            choice = int(input("Enter your choice (1-7): "))
             if choice in GAME_TYPES:
                 return choice
         except ValueError:
             pass
-        print("Please enter a number between 1 and 4.")
+        print("Please enter a number between 1 and 7.")
 
 
 def logo(animate=False):
@@ -146,10 +192,17 @@ def showmenu():
     print(f"{CYAN}╔{'═' * 46}╗{RESET}")
     logo()
     print(f"{CYAN}{'═' * 48}{RESET}")
-    for option in ["🎱  [1] Call Bingo Numbers", "🎟  [2] Create New Bingo Card",
-                   "📂  [3] Load Saved Game", "📊  [4] View Game History",
-                   "ℹ   [5] About Python Bingo", "🚪  [6] Exit"]:
-        print("    " + option)
+    options = [
+        "Call Bingo Numbers",
+        "Create New Bingo Card",
+        "Load Saved Game",
+        "View Game History",
+        "About Python Bingo",
+        "Exit"
+    ]
+    icons = ["🎱", "🎟️", "📂", "📊", "ℹ️", "🚪"]
+    for number, (icon, option) in enumerate(zip(icons, options), 1):
+        print(f"    [{number}] {option:<25} {icon}")
     print(f"{CYAN}╚{'═' * 46}╝{RESET}")
     print(f"{YELLOW}Learn Python. Write Code. Keep Building.{RESET}")
     while True:
@@ -235,11 +288,15 @@ def callnumber(game=None):
             message = "Game saved." if save_game(game) else "Save failed."
             continue
         if choice == "B":
-            if input(f"Has the {GAME_TYPES[mygametype]} winning pattern been verified? (y/n): ").strip().lower() == "y":
-                finish_game(game, "Bingo confirmed by caller")
-                message = "🏆 BINGO! Game completed by caller."
-                break
-            message = "Claim not confirmed. Continue drawing."
+            winner = enter_claim(callednumbers, mygametype)
+            if winner:
+                game["winning_card_id"] = winner
+                if finish_game(game, "Bingo verified against caller history"):
+                    message = f"🏆 BINGO! Verified card {winner}."
+                    break
+                message = "Could not record completion. Try again."
+            else:
+                message = "Claim not verified. Continue drawing."
             continue
         if choice != "":
             message = "Invalid option. Press ENTER, B, S, or Q."
@@ -266,44 +323,76 @@ def create_card():
     return B, I, N, G, O
 
 
+def player_cards(game):
+    # Legacy single-card saves are upgraded in memory.
+    if "cards" not in game:
+        game["cards"] = [{"card": game["card"], "markednumbers": game["markednumbers"]}]
+        del game["card"]
+        del game["markednumbers"]
+    return game["cards"]
+
+
 def playcard(game=None):
     if game is None:
         game = new_game("player")
         game["gametype"] = gametype()
-        game["card"] = list(create_card())
-        game["markednumbers"] = []
-    markednumbers = game["markednumbers"]
-    mygametype = game["gametype"]
-    bingocard = game["card"]
-    B, I, N, G, O = bingocard
-    message = "Your card is ready." + autosave(game)
+        while True:
+            count = input("How many cards (1-4)? ").strip()
+            if count in ("1", "2", "3", "4"):
+                break
+        game["cards"] = []
+        while len(game["cards"]) < int(count):
+            card = list(create_card())
+            if card_id(card) not in [card_id(item["card"]) for item in game["cards"]]:
+                game["cards"].append({"card": card, "markednumbers": []})
+    cards = player_cards(game)
+    kind = game["gametype"]
+    message = "Your cards are ready." + autosave(game)
+    active = 0
     while True:
-        printcard(B, I, N, G, O, markednumbers, mygametype, message)
-        numbercalled = input("Enter the number called: ").upper().strip()
-        if numbercalled == "Q":
+        item = cards[active]
+        printcard(*item["card"], item["markednumbers"], kind, message)
+        print(f"Card {active+1}/{len(cards)} | ID: {card_id(item['card'])}")
+        print("N: Next card | X: Leave | Calls mark ALL cards")
+        choice = input("Enter call or command: ").strip().upper()
+        if choice == "N":
+            active = (active + 1) % len(cards)
+            message = "Card changed."
+        elif choice == "Q":
             if save_game(game):
                 return
-            message = "Save failed. Try again or enter X to leave without saving."
-            continue
-        if numbercalled == "X":
-            if input("Leave without saving latest changes? (y/n): ").lower().strip() == "y":
+            message = "Save failed. Try again or use X."
+        elif choice == "X":
+            if input("Leave without saving latest changes? (y/n): ").strip().lower() == "y":
                 return
-            continue
-        if numbercalled == "S":
+        elif choice == "S":
             message = "Game saved." if save_game(game) else "Save failed."
-            continue
-        if numbercalled == "BINGO":
-            if checkbingo(bingocard, markednumbers, mygametype):
-                print(f"{GREEN}🏆 BINGO! Winning pattern confirmed! 🏆{RESET}")
-                finish_game(game, "Bingo confirmed by player")
-                input("Press ENTER to return to the main menu.")
-                return
-            message = "🚫 Not a Bingo yet. Keep playing! 🚫"
-            continue
-        message = marknumber(B, I, N, G, O, numbercalled, markednumbers)
-        message += autosave(game)
-        if checkbingo(bingocard, markednumbers, mygametype):
-            message += f"\n{GREEN}🎉 Winning pattern detected! Enter BINGO to claim it. 🎉{RESET}"
+        elif choice == "BINGO":
+            winners = [card_id(x["card"]) for x in cards if checkbingo(x["card"], x["markednumbers"], kind)]
+            if winners:
+                game["winning_card_ids"] = winners
+                print(f"{GREEN}🏆 Local winning pattern: {', '.join(winners)}{RESET}")
+                print("Show the caller the winning card and ID for actual-call verification.")
+                for winner in cards:
+                    if card_id(winner["card"]) in winners:
+                        print("Card ID:", card_id(winner["card"]))
+                        for letter, column in zip("BINGO", winner["card"]):
+                            print(letter + ":", " ".join(map(str, column)))
+                if finish_game(game, "Bingo confirmed locally by player"):
+                    input("Press ENTER to return to menu.")
+                    return
+                message = "Could not record completion. Try again."
+            else:
+                message = "🚫 Not a Bingo yet."
+        else:
+            if choice not in get_bingo_numbers():
+                message = "Invalid call. Enter a number such as B12."
+                continue
+            results = [marknumber(*x["card"], choice, x["markednumbers"]) for x in cards]
+            message = " | ".join(f"{i+1}: {m}" for i, m in enumerate(results)) + autosave(game)
+            winners = [str(i+1) for i, x in enumerate(cards) if checkbingo(x["card"], x["markednumbers"], kind)]
+            if winners:
+                message += f"\n{GREEN}🎉 Winning pattern on card(s) {', '.join(winners)}! Enter BINGO.{RESET}"
 
 
 # ---------------- JSON persistence ----------------
@@ -362,30 +451,44 @@ def validate_game(game):
         kind = game.get("gametype")
         if type(kind) is not int or kind not in GAME_TYPES:
             raise ValueError("Invalid game type.")
-        if not isinstance(card, list) or len(card) != 5:
-            raise ValueError("Invalid card.")
-        values = []
-        for col, column in enumerate(card):
-            if not isinstance(column, list) or len(column) != 5:
-                raise ValueError("Invalid column.")
-            for row, value in enumerate(column):
-                if col == 2 and row == 2:
-                    if value != "FREE":
-                        raise ValueError("Missing FREE square.")
-                elif type(value) is not int or not col * 15 + 1 <= value <= col * 15 + 15:
-                    raise ValueError("Invalid card number.")
-                else:
-                    values.append(value)
-        if len(set(values)) != 24:
-            raise ValueError("Duplicate card numbers.")
-        marks = game.get("markednumbers")
-        if not isinstance(marks, list) or any(type(x) is not int or x not in values for x in marks):
-            raise ValueError("Invalid marked numbers.")
-        if len(set(marks)) != len(marks):
-            raise ValueError("Duplicate marks.")
+        if "cards" in game:
+            cards = game["cards"]
+            if not isinstance(cards, list) or not 1 <= len(cards) <= 4:
+                raise ValueError("Invalid card collection.")
+            for item in cards:
+                if not isinstance(item, dict):
+                    raise ValueError("Invalid card record.")
+                validate_card(item.get("card"), item.get("markednumbers"))
+            if len({card_id(item["card"]) for item in cards}) != len(cards):
+                raise ValueError("Duplicate cards.")
+        else:
+            validate_card(card, game.get("markednumbers"))
     else:
         raise ValueError("Unknown game mode.")
 
+
+
+def validate_card(card, marks):
+    if not isinstance(card, list) or len(card) != 5:
+        raise ValueError("Invalid card.")
+    values = []
+    for col, column in enumerate(card):
+        if not isinstance(column, list) or len(column) != 5:
+            raise ValueError("Invalid column.")
+        for row, value in enumerate(column):
+            if col == 2 and row == 2:
+                if value != "FREE":
+                    raise ValueError("Missing FREE square.")
+            elif type(value) is not int or not col * 15 + 1 <= value <= col * 15 + 15:
+                raise ValueError("Invalid card number.")
+            else:
+                values.append(value)
+    if len(set(values)) != 24:
+        raise ValueError("Duplicate card numbers.")
+    if not isinstance(marks, list) or any(type(x) is not int or x not in values for x in marks):
+        raise ValueError("Invalid marked numbers.")
+    if len(set(marks)) != len(marks):
+        raise ValueError("Duplicate marks.")
 
 def save_game(game):
     try:
@@ -435,12 +538,23 @@ def load_game():
     print("📂 SAVED GAMES")
     for index, game in enumerate(games, 1):
         detail = (f"{GAME_TYPES.get(game.get('gametype'), 'Not selected')} | {len(game['callednumbers'])} calls" if game["mode"] == "caller"
-                  else f"{GAME_TYPES[game['gametype']]} | {len(game['markednumbers'])}/24 marked")
+                  else f"{GAME_TYPES[game['gametype']]} | {len(player_cards(game))} card(s)")
         print(f"{index}. {game['mode'].title()} | {detail} | {game.get('saved', game['started'])}")
     while True:
-        choice = input("Choose a game or Q to return: ").strip().upper()
+        choice = input("Choose a game, D to delete, or Q to return: ").strip().upper()
         if choice == "Q":
             return
+        if choice == "D":
+            number = input("Delete which saved game number? ").strip()
+            if number.isascii() and number.isdecimal() and len(number) <= 9 and 1 <= int(number) <= len(games):
+                target = games[int(number)-1]
+                if input("Permanently delete this saved game? (y/n): ").strip().lower() == "y":
+                    try:
+                        write_records(SAVE_FILE, [g for g in read_records(SAVE_FILE) if g["id"] != target["id"]])
+                    except (OSError, ValueError) as error:
+                        input(f"Delete error: {error}. Press ENTER.")
+                    return
+            continue
         if choice.isascii() and choice.isdecimal() and len(choice) <= 9 and 1 <= int(choice) <= len(games):
             game = games[int(choice) - 1]
             if game["mode"] == "caller":
@@ -458,15 +572,29 @@ def view_history():
         games = read_records(HISTORY_FILE)
         if not games:
             print("No completed games yet.")
+        print(f"Completed sessions: {len(games)} | Caller: {sum(g['mode'] == 'caller' for g in games)} | Player: {sum(g['mode'] == 'player' for g in games)}")
         for game in reversed(games):
             print(f"{game.get('finished', '')} | {game['mode'].title()} | {game['result']}")
             if game["mode"] == "caller":
                 print("Game type: " + GAME_TYPES.get(game.get("gametype"), "Not recorded"))
                 print("Called: " + " ".join(game["callednumbers"]))
             else:
-                print(f"{GAME_TYPES[game['gametype']]} | {len(game['markednumbers'])}/24 marked")
+                print(f"{GAME_TYPES[game['gametype']]} | {len(player_cards(game))} card(s)")
     except (OSError, ValueError) as error:
         print(f"History error: {error}")
+    if input("E: Export CSV | ENTER: Return: ").strip().upper() == "E":
+        try:
+            games = read_records(HISTORY_FILE)
+            report = DATA_DIR / ("report-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + uuid4().hex[:8] + ".csv")
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            with open(report, "x", encoding="utf-8", newline="") as file:
+                writer = csv.writer(file)
+                writer.writerow(["Mode", "Pattern", "Result", "Calls", "Cards", "Finished"])
+                for game in games:
+                    writer.writerow([game["mode"], GAME_TYPES.get(game.get("gametype"), "Unknown"), game["result"], len(game.get("callednumbers", [])), len(player_cards(game)) if game["mode"] == "player" else 0, game.get("finished", "")])
+            print(f"Report saved: {report}.")
+        except (OSError, ValueError) as error:
+            print(f"Export error: {error}.")
     input("Press ENTER to return to the main menu.")
 
 
