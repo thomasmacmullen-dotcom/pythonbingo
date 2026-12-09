@@ -2,6 +2,25 @@
 
 This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
 
+## Beta 0.11
+
+### Added
+- One to four cards per player session, automatic marking across cards, and card cycling.
+- Four Corners, X Pattern and Postage Stamp winning patterns.
+- Coordinate-based pattern evaluation and deterministic SHA-256 card fingerprints.
+- Caller-side verification using the submitted card and actual draw history.
+- Saved-game deletion with confirmation, completed-session totals and CSV report export.
+- Legacy single-card save migration.
+
+### Changed
+- Menu labels precede Unicode icons to maintain alignment.
+- Player claims check all cards and display winning card IDs and columns.
+- Caller and player results distinguish local claims from actual-call verification.
+
+### Known limitations
+- Card fingerprints do not establish prior registration; sessions are independent.
+- Migrated saves may not be backward compatible with Beta 0.10.
+
 ## Beta 0.10
 
 ### Added
