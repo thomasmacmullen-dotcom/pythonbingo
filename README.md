@@ -2,11 +2,24 @@
 
 ## A Python Programming Teaching Aid
 
-**Current Version: Beta 0.10 | Personality and Persistence | Active Development**
+**Current Version: Beta 0.11 | Cards, Claims, and Corners | Active Development**
 
 Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-## What's New in Beta 0.10?
+## What's New in Beta 0.11?
+
+- Play one to four cards simultaneously; each entered call marks all matching cards.
+- Cycle cards with N; winning claims check every card.
+- Seven winning patterns, including Four Corners, X Pattern and Postage Stamp (any 2 × 2 corner).
+- Stable 12-hex-digit SHA-256-derived card fingerprints, formatted as three groups of four characters.
+- Caller verifies submitted card columns and fingerprint against actual called numbers and the selected pattern.
+- Delete unwanted saved sessions with D and confirmation.
+- Completed-session totals and CSV history export with E.
+- Corrected main menu alignment by placing icons after the labels.
+
+**Before upgrading:** back up the .pythonbingo directory in your home folder. Older single-card records are supported, but migrated saves may not be readable by Beta 0.10.
+
+## Previous milestone: Beta 0.10
 
 - Redesigned six-option main menu with Unicode icons, colorful logo and animated startup.
 - Automatic JSON saving for independent caller and player sessions.
@@ -52,7 +65,7 @@ Choose the winning pattern before drawing. The dashboard displays the selected p
 | Command | Action |
 |---|---|
 | ENTER | Draw another ball |
-| B | Confirm a claimed win after manually checking the card against the selected pattern |
+| B | Enter the claimant's card ID and five columns to verify against actual calls |
 | S | Save the current game |
 | Q | Save and return to the menu |
 | X | Leave without saving the latest changes after confirmation |
@@ -61,7 +74,7 @@ The session automatically ends when all 75 balls have been called. The caller sh
 
 ### Player Station
 
-Choose the same pattern as the caller and create a random 5 × 5 card. The FREE center is automatically marked. Enter calls such as B7 or G55; matching numbers are marked in red. The application validates input and prevents duplicate marks.
+Choose the same pattern as the caller and select one to four random 5 × 5 cards. Press N to cycle through cards. Each valid call is applied to all cards. The FREE center is automatically marked. Enter calls such as B7 or G55; matching numbers are marked in red. The application validates input and prevents duplicate marks.
 
 | Column | Range |
 |---|---|
@@ -73,7 +86,8 @@ Choose the same pattern as the caller and create a random 5 × 5 card. The FREE 
 
 | Command | Action |
 |---|---|
-| BINGO | Validate a winning claim |
+| BINGO | Check all cards for a local winning pattern and display winning card IDs and columns |
+| N | Display the next card |
 | S | Save the current game |
 | Q | Save and return to the menu |
 | X | Leave without saving the latest changes after confirmation |
@@ -86,6 +100,9 @@ Choose the same pattern as the caller and create a random 5 × 5 card. The FREE 
 | Horizontal | Any complete row |
 | Diagonal | Either complete diagonal |
 | Full Card | All 24 numbered squares marked |
+| Four Corners | All four corner cells |
+| X Pattern | Both diagonals |
+| Postage Stamp | Any 2 × 2 corner block |
 
 The FREE space counts as marked. 🎉 indicates a detected winning pattern, 🏆 a confirmed win, and 🚫 an invalid claim.
 
@@ -99,11 +116,11 @@ Progress is saved automatically when a session starts and during play. Manual sa
     game_history.json
 ```
 
-Each game has a unique ID, mode, start timestamp and saved timestamp when successfully saved. Caller games store the selected game type and called numbers; player games store the selected game type, card columns and marked numbers. Completed games record their result and finish timestamp.
+Each game has a unique ID, mode, start timestamp and saved timestamp when successfully saved. Caller games store the selected game type and called numbers; player games store the selected game type and a list of cards, each with its own marked numbers. Older single-card saves are migrated in memory and saved in the new format when resumed. Completed games record their result and finish timestamp.
 
 Choose Load Saved Game to resume an unfinished session. The caller reconstructs the available ball pool from previously called numbers, preventing repeated draws. Older caller saves without a game type prompt for a selection when resumed.
 
-Game History displays completed sessions, patterns and results. JSON data is local to the user's computer. The program validates stored records and uses temporary files before replacing existing files. Invalid records cause an error rather than being silently overwritten.
+Game History displays completed-session totals, patterns and results. Press E to export a timestamped CSV report in the local data directory. The report includes Mode, Pattern, Result, Calls, Cards and Finished. In Load Saved Game, press D and select a session to permanently delete it after confirmation. JSON data is local to the user's computer. The program validates stored records and uses temporary files before replacing existing files. Invalid records cause an error rather than being silently overwritten.
 
 Leaving with X does not delete existing autosaves. Interrupted sessions can be resumed from the last successful save.
 
@@ -123,6 +140,10 @@ Leaving with X does not delete existing autosaves. Interrupted sessions can be r
 | datetime | Timestamping sessions |
 | uuid4() | Unique game IDs |
 | Sets | Duplicate detection and completed-session filtering |
+| Coordinate tuples, any() and all() | Data-driven winning patterns |
+| hashlib and SHA-256 | Deterministic card fingerprints |
+| csv | Exporting completed-session reports |
+| Modulo | Cycling through cards |
 | Exception handling | Invalid input, file errors and interruption |
 
 ### Separation of Data and Presentation
@@ -144,7 +165,9 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 | gametype, get_bingo_numbers, create_card | Game setup |
 | callnumber, printcaller, animate_picker | Caller gameplay and presentation |
 | playcard, printcard, formatcell | Player gameplay and presentation |
-| checknumber, marknumber, ismarked, checkbingo | Validation and winning rules |
+| checknumber, marknumber, ismarked, winning_patterns, checkbingo | Validation and winning rules |
+| card_id, verify_card, enter_claim | Fingerprints and actual-call verification |
+| player_cards, validate_card | Multiple cards and legacy record migration |
 | clearscreen | Terminal control |
 | timestamp, new_game | Session metadata |
 | read_records, write_records, validate_game | JSON storage and validation |
@@ -163,8 +186,8 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 
 ## Known Limitations
 
-- Caller and player sessions are independent; no network synchronization or automatic caller-side card verification is provided.
-- Player claims validate marked cells, not the caller's actual draw history.
+- Caller and player sessions are independent; there is no network synchronization. Players must supply their winning card ID and five columns to the caller, in top-to-bottom order with FREE at the center.
+- Player claims validate locally marked cells. Caller verification checks actual draw history, but a card fingerprint does not prove that the card was registered before the game started.
 - Simultaneous processes writing the same data files are not supported safely.
 - File errors can prevent saving or recording completion; users should heed error messages.
 - ANSI colors and emoji rendering vary by terminal; color-only marking may be inaccessible.
@@ -175,7 +198,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 | Version | Focus |
 |---|---|
 | Beta 0.10 | Personality and persistence |
-| Beta 0.11 | Game management, validation and statistics |
+| Beta 0.11 | Cards, claims, corners, reports and saved-game management |
 | Beta 0.12 | Customization and accessibility |
 | Beta 0.13 | Automated testing and code refinement |
 | Version 1.0 | First stable release |
