@@ -1,5 +1,5 @@
 ############# Python Bingo ######################
-# Beta Version .12
+# Beta Version .13
 # Changes:
 # 1. Redesigned main menu and animated startup
 # 2. Added JSON save and resume for caller and player
@@ -8,6 +8,7 @@
 # 5. Added caller game type selection and persistence
 # Beta .11: multiple cards, card IDs, verification, reports and saved-game management
 # Beta .12: persistent settings, themes, accessible markers and display preferences
+# Beta .13: reliability fixes, documentation and regression tests
 #################################################
 
 import random
@@ -17,6 +18,7 @@ import json
 import hashlib
 import csv
 import os
+import tempfile
 from pathlib import Path
 from datetime import datetime
 from uuid import uuid4
@@ -29,7 +31,7 @@ BLUE = "\033[34m"
 MAGENTA = "\033[35m"
 CYAN = "\033[36m"
 BOLD = "\033[1m"
-VERSION = "0.12"
+VERSION = "0.13"
 ANIMATE = True
 DATA_DIR = Path.home() / ".pythonbingo"
 SAVE_FILE = DATA_DIR / "saved_games.json"
@@ -61,6 +63,7 @@ SETTINGS = DEFAULT_SETTINGS.copy()
 
 
 def validate_settings(values):
+    """Return validated preferences, filling missing keys with defaults."""
     if not isinstance(values, dict):
         raise ValueError("Settings must be a JSON object.")
     result = DEFAULT_SETTINGS.copy()
@@ -246,6 +249,7 @@ def ismarked(value, markednumbers):
 
 
 def winning_patterns(kind):
+    """Return alternative winning patterns as column-row coordinates."""
     # Coordinates are (column, row). Postage stamp means any 2x2 corner.
     if kind == 1:
         return [[(c, r) for r in range(5)] for c in range(5)]
@@ -267,11 +271,13 @@ def winning_patterns(kind):
 
 
 def checkbingo(bingocard, markednumbers, mygametype):
+    """Return whether any allowed pattern is fully marked."""
     return any(all(ismarked(bingocard[c][r], markednumbers) for c, r in pattern)
                for pattern in winning_patterns(mygametype))
 
 
 def card_id(card):
+    """Compute a stable, truncated fingerprint of card contents."""
     # Stable readable fingerprint; not a cryptographic proof of prior registration.
     raw = json.dumps(card, separators=(",", ":"))
     code = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12].upper()
@@ -279,8 +285,9 @@ def card_id(card):
 
 
 def verify_card(card, calls, kind):
+    """Check a valid card against the caller’s actual draw history."""
     validate_card(card, [])
-    if kind not in GAME_TYPES or any(call not in get_bingo_numbers() for call in calls):
+    if type(kind) is not int or kind not in GAME_TYPES or any(call not in get_bingo_numbers() for call in calls):
         raise ValueError("Invalid pattern or called number.")
     return checkbingo(card, {int(call[1:]) for call in calls}, kind)
 
@@ -355,7 +362,7 @@ def logo(animate=False):
     print(f"{CYAN}{BOLD}{'P Y T H O N':^48}{RESET}")
     print(" " * 12, end="")
     for color, letter in zip([BLUE, RED, GREEN, YELLOW, MAGENTA], "BINGO"):
-        print(f"{color}{BOLD}({letter}){RESET}  ", end="", flush=True)
+        print(f"{color}{BOLD}({letter}){RESET}", end="  " if letter != "O" else "", flush=True)
         if animate and ANIMATE and SETTINGS["startup_animation"] and sys.stdout.isatty():
             time.sleep(0.25)
     print(f"\n{('Beta Version ' + VERSION):^48}")
@@ -439,6 +446,7 @@ def animate_picker(bingonumbers):
 
 
 def callnumber(game=None):
+    """Run a caller session, including a final claim after the last draw."""
     if game is None:
         game = new_game("caller")
         game["callednumbers"] = []
@@ -451,10 +459,12 @@ def callnumber(game=None):
     # Reconstruct the available pool from saved calls, preventing duplicates.
     bingonumbers = [ball for ball in get_bingo_numbers() if ball not in callednumbers]
     message = "Ready to draw." if not callednumbers else "Caller game resumed."
-    autosave(game)
-    while bingonumbers:
+    message += autosave(game)
+    while True:
         printcaller(callednumbers, len(bingonumbers), mygametype, message)
-        choice = input("ENTER: Draw | B: Bingo | S: Save | Q: Menu: ").strip().upper()
+        if not bingonumbers:
+            print("All 75 balls called. Verify a final claim or finish the session.")
+        choice = input("ENTER: Draw/finish | B: Bingo | S: Save | Q: Menu | X: Leave: ").strip().upper()
         if choice == "Q":
             if save_game(game):
                 return
@@ -481,14 +491,17 @@ def callnumber(game=None):
         if choice != "":
             message = "Invalid option. Press ENTER, B, S, or Q."
             continue
+        if not bingonumbers:
+            if finish_game(game, "All 75 balls called"):
+                message = "All 75 balls have been called."
+                break
+            message = "Could not record completion. Retry with ENTER or save and return."
+            continue
         animate_picker(bingonumbers)
         number = random.choice(bingonumbers)
         bingonumbers.remove(number)
         callednumbers.append(number)
         message = f"Ball drawn: {number}" + autosave(game)
-    else:
-        finish_game(game, "All 75 balls called")
-        message = "All 75 balls have been called."
     printcaller(callednumbers, len(bingonumbers), mygametype, message)
     input("Press ENTER to return to the main menu.")
 
@@ -504,6 +517,7 @@ def create_card():
 
 
 def player_cards(game):
+    """Return the card collection, upgrading legacy single-card records."""
     # Legacy single-card saves are upgraded in memory.
     if "cards" not in game:
         game["cards"] = [{"card": game["card"], "markednumbers": game["markednumbers"]}]
@@ -606,12 +620,24 @@ def read_records(path):
 
 
 def write_records(path, records):
+    """Replace JSON data using a unique temporary file in the same directory."""
     # Write to a temporary file first so a failed write does not erase old data.
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    with open(temporary, "w", encoding="utf-8") as file:
-        json.dump(records, file, indent=4, ensure_ascii=False)
-    temporary.replace(path)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=path.name + ".", suffix=".tmp", delete=False) as file:
+            temporary = Path(file.name)
+            json.dump(records, file, indent=4, ensure_ascii=False)
+            file.flush()
+            os.fsync(file.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            try:
+                temporary.unlink()
+            except OSError:
+                pass
 
 
 def validate_game(game):
@@ -651,6 +677,7 @@ def validate_game(game):
 
 
 def validate_card(card, marks):
+    """Reject malformed cards and marks outside the card."""
     if not isinstance(card, list) or len(card) != 5:
         raise ValueError("Invalid card.")
     values = []
@@ -691,14 +718,20 @@ def autosave(game):
 
 
 def finish_game(game, result):
+    """Record completion before attempting to remove the active save."""
     try:
         history = read_records(HISTORY_FILE)
         saves = read_records(SAVE_FILE)
+        validate_game(game)
         record = dict(game, result=result, finished=timestamp())
         history = [item for item in history if item["id"] != game["id"]]
         history.append(record)
         write_records(HISTORY_FILE, history)
-        write_records(SAVE_FILE, [item for item in saves if item["id"] != game["id"]])
+        # History is authoritative once committed. A stale save is hidden on load.
+        try:
+            write_records(SAVE_FILE, [item for item in saves if item["id"] != game["id"]])
+        except OSError as error:
+            input(f"Game recorded, but old save cleanup failed: {error}\nPress ENTER to continue.")
         return True
     except (OSError, ValueError) as error:
         input(f"Could not finish recording game: {error}\nPress ENTER to continue.")
