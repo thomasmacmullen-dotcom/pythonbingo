@@ -1,12 +1,22 @@
 # Python Bingo
 
+[![Python Bingo Tests](https://github.com/thomasmacmullen-dotcom/pythonbingo/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/thomasmacmullen-dotcom/pythonbingo/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## A Python Programming Teaching Aid
 
-**Current Version: Beta 0.13 | Testing, Reliability, and Refinement | Active Development**
+**Current Version: 1.0 RC1 | First stable release candidate | Feature freeze**
 
 Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-## What's New in Beta 0.13?
+## Version 1.0 RC1
+
+The first release candidate retains Beta 0.13 gameplay and data formats. It adds the MIT License, final version identifiers, expanded regression coverage and release documentation. The candidate has passed local acceptance testing and the RC1 GitHub Actions workflow. No new gameplay features are introduced.
+
+### Testing and compatibility
+
+The 26 standard-library regression tests cover gameplay, persistence, accessibility settings, legacy records, duplicate rejection, version identification and recovery from settings-write failures. Continuous integration runs on Windows, Linux and macOS with Python 3.11 and 3.13. See [GitHub Actions](https://github.com/thomasmacmullen-dotcom/pythonbingo/actions) for current results.
+
+## Previous milestone: Beta 0.13
 
 - Final-ball claims: the caller can verify a claim after the 75th draw or press ENTER to finish.
 - Retry completion if recording history fails.
@@ -25,7 +35,7 @@ From the repository directory:
 python -m unittest -v
 ```
 
-The tests isolate storage in temporary directories, covering winning patterns, card validation, caller claims, final-ball handling, persistence, settings, legacy migration, multiple cards, and CSV export. All 20 tests passed locally. The existing game-save format is unchanged.
+The tests isolate storage in temporary directories, covering winning patterns, card validation, caller claims, final-ball handling, persistence, settings, legacy migration, multiple cards, and CSV export. All 26 RC1 tests passed locally. The existing game-save format is unchanged.
 
 ## Previous milestone: Beta 0.12
 
@@ -85,7 +95,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the full development history.
 
 ## Requirements and Running
 
-Python 3.7 or later is required (the code uses str.isascii()). A modern ANSI-compatible, UTF-8-capable terminal and a currently supported Python version are recommended. No third-party packages are needed.
+Python 3.7 or later is required (the code uses str.isascii()). Python 3.11 and 3.13 are included in continuous integration; older compatible versions are not independently verified by that matrix. A modern ANSI-compatible, UTF-8-capable terminal and a currently supported Python version are recommended. No third-party packages are needed.
 
 ```bash
 git clone https://github.com/thomasmacmullen-dotcom/pythonbingo.git
@@ -202,6 +212,8 @@ Leaving with X does not delete existing autosaves. Interrupted sessions can be r
 | Environment variables and encoding | NO_COLOR and Unicode fallback |
 | Multipliers | Adjustable animation speed |
 | Exception handling | Invalid input, file errors and interruption |
+| unittest, mocking and fixtures | Regression testing and failure simulation |
+| Continuous integration | Automated cross-platform verification |
 
 ### Separation of Data and Presentation
 
@@ -269,6 +281,10 @@ Future milestones are proposed, not guarantees.
 ## Development Philosophy
 
 A working application does not need to be complicated from the beginning. Python Bingo began with basic number calling and card generation; each beta builds upon that foundation. The goal is to teach how a simple idea evolves into a more sophisticated application through incremental development.
+
+## License
+
+Python Bingo is distributed under the [MIT License](LICENSE). Copyright (c) 2026 Thomas MacMullen. The license permits reuse, modification and redistribution subject to its conditions.
 
 ## Author
 
