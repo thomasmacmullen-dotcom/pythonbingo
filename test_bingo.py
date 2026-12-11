@@ -130,4 +130,39 @@ class BingoTests(unittest.TestCase):
         with patch('builtins.input',side_effect=['E','']): b.view_history()
         reports=list(b.DATA_DIR.glob('report-*.csv'));self.assertEqual(len(reports),1);self.assertIn('caller,Vertical,test,1,0',reports[0].read_text())
 
+
+    def test_release_version_and_logo(self):
+        self.assertEqual(b.VERSION, "1.0 RC1")
+        b.logo()
+        self.assertIn("Version 1.0 RC1", self.output.getvalue())
+
+    def test_legacy_caller_without_pattern(self):
+        g = self.caller(['B1'])
+        del g['gametype']
+        b.validate_game(g)
+        self.assertTrue(b.save_game(g))
+        self.assertNotIn('gametype', b.read_records(b.SAVE_FILE)[0])
+
+    def test_duplicate_draws_rejected(self):
+        with self.assertRaises(ValueError):
+            b.validate_game(self.caller(['B1', 'B1']))
+
+    def test_duplicate_cards_rejected(self):
+        g = dict(b.new_game('player'), gametype=1, cards=[
+            {'card': copy.deepcopy(CARD), 'markednumbers': []},
+            {'card': copy.deepcopy(CARD), 'markednumbers': []}])
+        with self.assertRaises(ValueError):
+            b.validate_game(g)
+
+    def test_partial_legacy_settings(self):
+        b.SETTINGS_FILE.write_text('{"default_cards": 3}', encoding='utf-8')
+        self.assertEqual(b.load_settings(), '')
+        self.assertEqual(b.SETTINGS, dict(b.DEFAULT_SETTINGS, default_cards=3))
+
+    def test_settings_save_failure_preserves_active_preferences(self):
+        original = b.SETTINGS.copy()
+        with patch.object(b, 'write_records', side_effect=OSError('simulated failure')):
+            self.assertFalse(b.save_settings(dict(original, default_cards=4)))
+        self.assertEqual(b.SETTINGS, original)
+
 if __name__=='__main__': unittest.main()
