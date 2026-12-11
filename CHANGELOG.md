@@ -2,6 +2,23 @@
 
 This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
 
+## Version 1.0 RC1
+
+### Added
+- MIT License and README build-status and license badges.
+- Six additional regression tests, bringing the suite to 26 tests.
+- Coverage of version display, legacy caller records, duplicate calls and cards, partial settings and failed settings writes.
+
+### Changed
+- Application version identifier and logo now display Version 1.0 RC1.
+- Documentation updated for the first stable release candidate.
+- Gameplay and persisted JSON formats remain unchanged from Beta 0.13.
+
+### Verification
+- Local regression testing and user acceptance reported successful.
+- RC1 continuous integration completed successfully on the existing six-environment matrix.
+- Feature freeze remains in effect until Version 1.0.
+
 ## Beta 0.13
 
 ### Added
