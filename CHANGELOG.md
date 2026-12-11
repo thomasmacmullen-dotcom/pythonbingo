@@ -2,6 +2,28 @@
 
 This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
 
+## Beta 0.12
+
+### Added
+- Settings menu with persistent JSON preferences and restore-defaults option.
+- Classic, High contrast, Blue and yellow, and Monochrome color themes.
+- Color-only, combined color and symbol, and symbol-only marking.
+- ASCII display mode and encoding-aware decorative character fallback.
+- NO_COLOR environment variable support.
+- Independent startup animation control, four picker speeds, and optional screen clearing.
+- Default game type and card count preferences.
+- Settings validation, temporary-file replacement, and fallback to defaults when configuration cannot be loaded.
+
+### Changed
+- Main menu adds Settings as option 7 while retaining Exit as option 6.
+- Default marking combines colors and symbols; symbols remain available without color.
+- Game selection and card count prompts accept configured defaults.
+
+### Compatibility
+- Existing Beta 0.11 game-save format is unchanged.
+- Invalid settings files are preserved until preferences are successfully saved.
+- Terminal contrast and character rendering depend on the environment.
+
 ## Beta 0.11
 
 ### Added
