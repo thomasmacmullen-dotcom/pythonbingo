@@ -1,5 +1,5 @@
 ############# Python Bingo ######################
-# Beta Version .11
+# Beta Version .12
 # Changes:
 # 1. Redesigned main menu and animated startup
 # 2. Added JSON save and resume for caller and player
@@ -7,6 +7,7 @@
 # 4. Added save-file validation and error handling
 # 5. Added caller game type selection and persistence
 # Beta .11: multiple cards, card IDs, verification, reports and saved-game management
+# Beta .12: persistent settings, themes, accessible markers and display preferences
 #################################################
 
 import random
@@ -15,6 +16,7 @@ import sys
 import json
 import hashlib
 import csv
+import os
 from pathlib import Path
 from datetime import datetime
 from uuid import uuid4
@@ -27,7 +29,7 @@ BLUE = "\033[34m"
 MAGENTA = "\033[35m"
 CYAN = "\033[36m"
 BOLD = "\033[1m"
-VERSION = "0.11"
+VERSION = "0.12"
 ANIMATE = True
 DATA_DIR = Path.home() / ".pythonbingo"
 SAVE_FILE = DATA_DIR / "saved_games.json"
@@ -35,8 +37,183 @@ HISTORY_FILE = DATA_DIR / "game_history.json"
 GAME_TYPES = {1: "Vertical", 2: "Horizontal", 3: "Diagonal", 4: "Full Card", 5: "Four Corners", 6: "X Pattern", 7: "Postage Stamp"}
 
 
+
+# ---------------- User preferences ----------------
+SETTINGS_FILE = DATA_DIR / "settings.json"
+DEFAULT_SETTINGS = {
+    "theme": "Classic",
+    "unicode": True,
+    "startup_animation": True,
+    "picker_speed": "Normal",
+    "mark_style": "Color + symbols",
+    "default_game_type": 1,
+    "default_cards": 1,
+    "clear_screen": True,
+}
+THEMES = {
+    "Classic": (31, 32, 33, 34, 35, 36),
+    "High contrast": (97, 96, 93, 94, 95, 96),
+    "Blue and yellow": (94, 93, 96, 94, 93, 96),
+    "Monochrome": None,
+}
+PICKER_SPEEDS = {"Off": 0, "Fast": 0.5, "Normal": 1, "Slow": 2}
+SETTINGS = DEFAULT_SETTINGS.copy()
+
+
+def validate_settings(values):
+    if not isinstance(values, dict):
+        raise ValueError("Settings must be a JSON object.")
+    result = DEFAULT_SETTINGS.copy()
+    for key in result:
+        if key in values:
+            result[key] = values[key]
+    for key in ("unicode", "startup_animation", "clear_screen"):
+        if type(result[key]) is not bool:
+            raise ValueError("Invalid setting: " + key)
+    for key, choices in (("theme", THEMES), ("picker_speed", PICKER_SPEEDS),
+                         ("mark_style", ("Color only", "Color + symbols", "Symbols only"))):
+        if not isinstance(result[key], str) or result[key] not in choices:
+            raise ValueError("Invalid setting: " + key)
+    if type(result["default_game_type"]) is not int or result["default_game_type"] not in GAME_TYPES:
+        raise ValueError("Invalid default game type.")
+    if type(result["default_cards"]) is not int or not 1 <= result["default_cards"] <= 4:
+        raise ValueError("Invalid default card count.")
+    return result
+
+
+def apply_settings(values):
+    global SETTINGS, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, BOLD, RESET
+    SETTINGS = validate_settings(values)
+    palette = THEMES[SETTINGS["theme"]]
+    if palette is None or "NO_COLOR" in os.environ:
+        RED = GREEN = YELLOW = BLUE = MAGENTA = CYAN = BOLD = RESET = ""
+    else:
+        RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN = [f"\033[{n}m" for n in palette]
+        BOLD, RESET = "\033[1m", "\033[0m"
+
+
+def load_settings():
+    try:
+        with open(SETTINGS_FILE, encoding="utf-8") as file:
+            apply_settings(json.load(file))
+        return ""
+    except FileNotFoundError:
+        apply_settings(DEFAULT_SETTINGS)
+        return ""
+    except (OSError, ValueError) as error:
+        apply_settings(DEFAULT_SETTINGS)
+        return f"Settings could not be loaded: {error}. Defaults used; original file preserved until you save settings."
+
+
+def save_settings(values):
+    # The existing atomic JSON writer also supports a settings dictionary.
+    try:
+        values = validate_settings(values)
+        write_records(SETTINGS_FILE, values)
+        apply_settings(values)
+        return True
+    except (OSError, ValueError) as error:
+        print(f"Settings save failed: {error}")
+        return False
+
+
+def symbol(emoji, plain=""):
+    if SETTINGS["unicode"]:
+        encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
+        try:
+            emoji.encode(encoding)
+            return emoji
+        except (UnicodeError, LookupError):
+            pass
+    return plain
+
+
+def show_symbols():
+    # Never rely on color alone when color output is unavailable.
+    return SETTINGS["mark_style"] != "Color only" or not RED
+
+
+def paint_mark(text, color):
+    if SETTINGS["mark_style"] == "Symbols only":
+        return text
+    return f"{color}{text}{RESET}"
+
+
+def choose_setting(label, choices):
+    print(label)
+    for index, item in enumerate(choices, 1):
+        print(f"{index}. {item}")
+    while True:
+        choice = input("Choose an option (Q cancels): ").strip().upper()
+        if choice == "Q":
+            return None
+        for index, item in enumerate(choices, 1):
+            if choice == str(index):
+                return item
+        print("Invalid selection.")
+
+
+def settings_menu():
+    message = "Changes are saved immediately."
+    while True:
+        clearscreen()
+        print("=== SETTINGS ===")
+        print(f"1. Color theme: {SETTINGS['theme']}")
+        print(f"2. Display: {'Unicode' if SETTINGS['unicode'] else 'ASCII'}")
+        print(f"3. Startup animation: {'On' if SETTINGS['startup_animation'] else 'Off'}")
+        print(f"4. Ball picker speed: {SETTINGS['picker_speed']}")
+        print(f"5. Number marking: {SETTINGS['mark_style']}")
+        print(f"6. Default game: {GAME_TYPES[SETTINGS['default_game_type']]}")
+        print(f"7. Default card count: {SETTINGS['default_cards']}")
+        print(f"8. Clear screen: {'On' if SETTINGS['clear_screen'] else 'Off'}")
+        print("9. Restore default settings")
+        print("Q. Return to main menu")
+        print(message)
+        choice = input("Choose an option: ").strip().upper()
+        if choice == "Q":
+            return
+        updated = SETTINGS.copy()
+        if choice == "1":
+            value = choose_setting("Choose a theme:", list(THEMES))
+            if value is None: continue
+            updated["theme"] = value
+        elif choice == "2":
+            updated["unicode"] = not updated["unicode"]
+        elif choice == "3":
+            updated["startup_animation"] = not updated["startup_animation"]
+        elif choice == "4":
+            value = choose_setting("Picker speed:", list(PICKER_SPEEDS))
+            if value is None: continue
+            updated["picker_speed"] = value
+        elif choice == "5":
+            value = choose_setting("Number marking:", ["Color only", "Color + symbols", "Symbols only"])
+            if value is None: continue
+            updated["mark_style"] = value
+        elif choice == "6":
+            value = choose_setting("Default game:", list(GAME_TYPES.values()))
+            if value is None: continue
+            updated["default_game_type"] = next(k for k, v in GAME_TYPES.items() if v == value)
+        elif choice == "7":
+            value = choose_setting("Default cards:", [1, 2, 3, 4])
+            if value is None: continue
+            updated["default_cards"] = value
+        elif choice == "8":
+            updated["clear_screen"] = not updated["clear_screen"]
+        elif choice == "9":
+            if input("Restore all defaults? (y/n): ").strip().lower() != "y":
+                continue
+            updated = DEFAULT_SETTINGS.copy()
+        else:
+            message = "Invalid selection."
+            continue
+        message = "Settings saved." if save_settings(updated) else "Save failed; previous settings retained."
+
+
 def clearscreen():
-    print("\033[2J\033[H", end="", flush=True)
+    if SETTINGS["clear_screen"] and sys.stdout.isatty():
+        print("\033[2J\033[H", end="", flush=True)
+    else:
+        print("\n" + "-" * 48)
 
 
 def checknumber(B, I, N, G, O, numbercalled):
@@ -132,9 +309,10 @@ def enter_claim(calls, kind):
 
 
 def formatcell(value, markednumbers):
-    if ismarked(value, markednumbers):
-        return f"{RED}{value:^6}{RESET}"
-    return f"{value:^6}"
+    marked = ismarked(value, markednumbers)
+    label = str(value) + ("*" if marked and show_symbols() else "")
+    cell = f"{label:^6}"
+    return paint_mark(cell, RED) if marked else cell
 
 
 def printcard(B, I, N, G, O, markednumbers, mygametype, message=""):
@@ -151,6 +329,8 @@ def printcard(B, I, N, G, O, markednumbers, mygametype, message=""):
               formatcell(O[row], markednumbers), sep="")
     print("=" * 30)
     print(f"Marked: {len(markednumbers)}/24 (plus FREE)")
+    if show_symbols():
+        print("* = marked (FREE is always marked)")
     if message:
         print(message)
     print("BINGO: Claim | S: Save | Q: Save and return")
@@ -162,7 +342,8 @@ def gametype():
         print(f"{number}. {game}")
     while True:
         try:
-            choice = int(input("Enter your choice (1-7): "))
+            raw = input(f"Enter your choice (1-7) [ENTER = {GAME_TYPES[SETTINGS['default_game_type']]}]: ").strip()
+            choice = int(raw) if raw else SETTINGS["default_game_type"]
             if choice in GAME_TYPES:
                 return choice
         except ValueError:
@@ -172,10 +353,10 @@ def gametype():
 
 def logo(animate=False):
     print(f"{CYAN}{BOLD}{'P Y T H O N':^48}{RESET}")
-    print(" " * 10, end="")
+    print(" " * 12, end="")
     for color, letter in zip([BLUE, RED, GREEN, YELLOW, MAGENTA], "BINGO"):
         print(f"{color}{BOLD}({letter}){RESET}  ", end="", flush=True)
-        if animate and ANIMATE and sys.stdout.isatty():
+        if animate and ANIMATE and SETTINGS["startup_animation"] and sys.stdout.isatty():
             time.sleep(0.25)
     print(f"\n{('Beta Version ' + VERSION):^48}")
 
@@ -183,33 +364,27 @@ def logo(animate=False):
 def startup():
     clearscreen()
     logo(True)
-    if ANIMATE and sys.stdout.isatty():
+    if ANIMATE and SETTINGS["startup_animation"] and sys.stdout.isatty():
         time.sleep(0.7)
 
 
 def showmenu():
     clearscreen()
-    print(f"{CYAN}╔{'═' * 46}╗{RESET}")
+    print(f"{CYAN}{symbol('╔' + '═' * 46 + '╗', '+' + '=' * 46 + '+')}{RESET}")
     logo()
-    print(f"{CYAN}{'═' * 48}{RESET}")
-    options = [
-        "Call Bingo Numbers",
-        "Create New Bingo Card",
-        "Load Saved Game",
-        "View Game History",
-        "About Python Bingo",
-        "Exit"
-    ]
-    icons = ["🎱", "🎟️", "📂", "📊", "ℹ️", "🚪"]
+    print(f"{CYAN}{symbol('═', '=') * 48}{RESET}")
+    options = ["Call Bingo Numbers", "Create New Bingo Card", "Load Saved Game",
+               "View Game History", "About Python Bingo", "Exit", "Settings"]
+    icons = ["🎱", "🎟️", "📂", "📊", "ℹ️", "🚪", "⚙️"]
     for number, (icon, option) in enumerate(zip(icons, options), 1):
-        print(f"    [{number}] {option:<25} {icon}")
-    print(f"{CYAN}╚{'═' * 46}╝{RESET}")
+        print(f"    [{number}] {option:<25} {symbol(icon)}".rstrip())
+    print(f"{CYAN}{symbol('╚' + '═' * 46 + '╝', '+' + '=' * 46 + '+')}{RESET}")
     print(f"{YELLOW}Learn Python. Write Code. Keep Building.{RESET}")
     while True:
-        choice = input("Choose an option (1-6): ").strip()
-        if choice in ("1", "2", "3", "4", "5", "6"):
+        choice = input("Choose an option (1-7): ").strip()
+        if choice in ("1", "2", "3", "4", "5", "6", "7"):
             return int(choice)
-        print("Please enter a number between 1 and 6.")
+        print("Please enter a number between 1 and 7.")
 
 
 def get_bingo_numbers():
@@ -219,42 +394,47 @@ def get_bingo_numbers():
 
 def printcaller(callednumbers, remaining, mygametype, message=""):
     clearscreen()
-    print("=" * 60)
-    print(f"{'PYTHON BINGO | CALLER STATION':^60}")
-    print(f"{CYAN}{('Game Type: ' + GAME_TYPES[mygametype]):^60}{RESET}")
-    print("=" * 60)
+    print("=" * 64)
+    print(f"{'PYTHON BINGO | CALLER STATION':^64}")
+    print(f"{CYAN}{('Game Type: ' + GAME_TYPES[mygametype]):^64}{RESET}")
+    print("=" * 64)
     print(f"Balls called: {len(callednumbers):2}/75     Remaining: {remaining:2}")
     latest = callednumbers[-1] if callednumbers else "---"
-    print("\n" + " " * 23 + "+-------------+")
-    print(" " * 23 + "|  LAST BALL  |")
-    print(" " * 23 + f"|{GREEN}{latest:^13}{RESET}|")
-    print(" " * 23 + "+-------------+\n")
+    print("\n" + " " * 24 + "+-------------+")
+    print(" " * 24 + "|  LAST BALL  |")
+    print(" " * 24 + f"|{GREEN}{latest:^13}{RESET}|")
+    print(" " * 24 + "+-------------+\n")
     print("Recent: " + ("  ".join(callednumbers[-8:]) or "No balls called"))
-    print("\nCALLED NUMBER BOARD (green = called)")
+    legend = "* = called" if show_symbols() else "colored = called"
+    print(f"\nCALLED NUMBER BOARD ({legend})")
     for index, letter in enumerate("BINGO"):
         cells = []
         for number in range(index * 15 + 1, index * 15 + 16):
             ball = f"{letter}{number}"
+            called = ball in callednumbers
             cell = f"{number:2}"
-            if ball in callednumbers:
-                cell = f"{GREEN}{cell}{RESET}"
+            if show_symbols():
+                cell += "*" if called else " "
+            if called:
+                cell = paint_mark(cell, GREEN)
             cells.append(cell)
         print(f"{letter} | " + " ".join(cells))
-    print("=" * 60)
+    print("=" * 64)
     if message:
         print(message)
 
 
 def animate_picker(bingonumbers):
     # Preview balls without removing any from the available pool.
-    if not ANIMATE or not sys.stdout.isatty():
+    speed = PICKER_SPEEDS[SETTINGS["picker_speed"]]
+    if not ANIMATE or not speed or not sys.stdout.isatty():
         return
     for frame in range(15):
         balls = random.sample(bingonumbers, min(5, len(bingonumbers)))
         display = " ".join(f"({ball:^3})" for ball in balls)
         print(f"\r{YELLOW}Mixing: {display:<30}{RESET}", end="", flush=True)
         # Gradually slow the animation as the picker settles.
-        time.sleep(0.045 + frame * 0.012)
+        time.sleep((0.045 + frame * 0.012) * speed)
     print("\r" + " " * 55 + "\r", end="", flush=True)
 
 
@@ -292,7 +472,7 @@ def callnumber(game=None):
             if winner:
                 game["winning_card_id"] = winner
                 if finish_game(game, "Bingo verified against caller history"):
-                    message = f"🏆 BINGO! Verified card {winner}."
+                    message = f"{symbol('🏆', '[WIN]')} BINGO! Verified card {winner}."
                     break
                 message = "Could not record completion. Try again."
             else:
@@ -337,7 +517,9 @@ def playcard(game=None):
         game = new_game("player")
         game["gametype"] = gametype()
         while True:
-            count = input("How many cards (1-4)? ").strip()
+            count = input(f"How many cards (1-4) [ENTER = {SETTINGS['default_cards']}]? ").strip()
+            if not count:
+                count = str(SETTINGS["default_cards"])
             if count in ("1", "2", "3", "4"):
                 break
         game["cards"] = []
@@ -371,7 +553,7 @@ def playcard(game=None):
             winners = [card_id(x["card"]) for x in cards if checkbingo(x["card"], x["markednumbers"], kind)]
             if winners:
                 game["winning_card_ids"] = winners
-                print(f"{GREEN}🏆 Local winning pattern: {', '.join(winners)}{RESET}")
+                print(f"{GREEN}{symbol('🏆', '[WIN]')} Local winning pattern: {', '.join(winners)}{RESET}")
                 print("Show the caller the winning card and ID for actual-call verification.")
                 for winner in cards:
                     if card_id(winner["card"]) in winners:
@@ -383,7 +565,7 @@ def playcard(game=None):
                     return
                 message = "Could not record completion. Try again."
             else:
-                message = "🚫 Not a Bingo yet."
+                message = f"{symbol('🚫', '[INVALID]')} Not a Bingo yet."
         else:
             if choice not in get_bingo_numbers():
                 message = "Invalid call. Enter a number such as B12."
@@ -392,7 +574,7 @@ def playcard(game=None):
             message = " | ".join(f"{i+1}: {m}" for i, m in enumerate(results)) + autosave(game)
             winners = [str(i+1) for i, x in enumerate(cards) if checkbingo(x["card"], x["markednumbers"], kind)]
             if winners:
-                message += f"\n{GREEN}🎉 Winning pattern on card(s) {', '.join(winners)}! Enter BINGO.{RESET}"
+                message += f"\n{GREEN}{symbol('🎉', '[READY]')} Winning pattern on card(s) {', '.join(winners)}! Enter BINGO.{RESET}"
 
 
 # ---------------- JSON persistence ----------------
@@ -505,7 +687,7 @@ def save_game(game):
 
 
 def autosave(game):
-    return "" if save_game(game) else "\n⚠ Save failed; progress is only in memory."
+    return "" if save_game(game) else f"\n{symbol('⚠', '[WARNING]')} Save failed; progress is only in memory."
 
 
 def finish_game(game, result):
@@ -535,7 +717,7 @@ def load_game():
     if not games:
         input("No saved games. Press ENTER to return.")
         return
-    print("📂 SAVED GAMES")
+    print(symbol("📂 ") + "SAVED GAMES")
     for index, game in enumerate(games, 1):
         detail = (f"{GAME_TYPES.get(game.get('gametype'), 'Not selected')} | {len(game['callednumbers'])} calls" if game["mode"] == "caller"
                   else f"{GAME_TYPES[game['gametype']]} | {len(player_cards(game))} card(s)")
@@ -567,7 +749,7 @@ def load_game():
 
 def view_history():
     clearscreen()
-    print("📊 GAME HISTORY")
+    print(symbol("📊 ") + "GAME HISTORY")
     try:
         games = read_records(HISTORY_FILE)
         if not games:
@@ -610,7 +792,11 @@ def about():
 
 
 def main():
+    warning = load_settings()
     startup()
+    if warning:
+        print(warning)
+        input("Press ENTER to continue.")
     while True:
         choice = showmenu()
         if choice == 1:
@@ -623,6 +809,8 @@ def main():
             view_history()
         elif choice == 5:
             about()
+        elif choice == 7:
+            settings_menu()
         else:
             print("Thanks for playing Python Bingo!")
             break
