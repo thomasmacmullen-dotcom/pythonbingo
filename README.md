@@ -2,11 +2,32 @@
 
 ## A Python Programming Teaching Aid
 
-**Current Version: Beta 0.12 | Style, Settings, and Accessibility | Active Development**
+**Current Version: Beta 0.13 | Testing, Reliability, and Refinement | Active Development**
 
 Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-## What's New in Beta 0.12?
+## What's New in Beta 0.13?
+
+- Final-ball claims: the caller can verify a claim after the 75th draw or press ENTER to finish.
+- Retry completion if recording history fails.
+- Recognize successful history recording even if active-save cleanup fails.
+- Use unique temporary files, flush JSON data before replacement, and attempt cleanup after failures.
+- Preserve initial autosave warnings on the caller dashboard.
+- Reject Boolean game types in card verification.
+- Improve logo spacing and add function docstrings.
+- Include 20 automated regression tests in test_bingo.py.
+
+### Running the tests
+
+From the repository directory:
+
+```bash
+python -m unittest -v
+```
+
+The tests isolate storage in temporary directories, covering winning patterns, card validation, caller claims, final-ball handling, persistence, settings, legacy migration, multiple cards, and CSV export. All 20 tests passed locally. The existing game-save format is unchanged.
+
+## Previous milestone: Beta 0.12
 
 - Dedicated Settings menu (option 7); Exit remains option 6.
 - Persistent preferences in settings.json in the existing .pythonbingo home directory.
@@ -102,7 +123,7 @@ Choose the winning pattern before drawing. The dashboard displays the selected p
 | Q | Save and return to the menu |
 | X | Leave without saving the latest changes after confirmation |
 
-The session automatically ends when all 75 balls have been called. The caller should announce the selected pattern to players.
+After all 75 balls have been called, press B to verify a final claim or ENTER to finish the session. The caller should announce the selected pattern to players.
 
 ### Player Station
 
@@ -230,7 +251,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 - Simultaneous processes writing the same data files are not supported safely.
 - File errors can prevent saving or recording completion; users should heed error messages.
 - ANSI colors and emoji rendering vary by terminal. Symbol marking and ASCII mode offer alternatives; color-only marking may still be difficult to distinguish.
-- The repository does not yet include an automated test suite.
+- Automated regression tests are included; visual terminal compatibility requires manual testing.
 
 ## Proposed Roadmap
 
@@ -239,7 +260,8 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 | Beta 0.10 | Personality and persistence |
 | Beta 0.11 | Cards, claims, corners, reports and saved-game management |
 | Beta 0.12 | Style, settings and accessibility |
-| Beta 0.13 | Automated testing and code refinement |
+| Beta 0.13 | Testing, reliability and refinement |
+| Version 1.0 RC1 | Final release candidate |
 | Version 1.0 | First stable release |
 
 Future milestones are proposed, not guarantees.
