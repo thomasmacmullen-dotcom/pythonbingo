@@ -2,6 +2,27 @@
 
 This document records the documented development milestones of Python Bingo. Version numbers identify educational beta iterations; earlier entries summarize the history previously recorded in the README and do not imply that Git tags or formal releases exist for every version.
 
+## Beta 0.13
+
+### Added
+- Twenty standard-library unittest regression tests.
+- Docstrings for key validation, persistence and gameplay functions.
+
+### Fixed
+- Final-ball claim handling and completion retry behavior.
+- Completed history remains authoritative if active-save cleanup fails.
+- Initial caller autosave errors remain visible.
+- Boolean game types rejected by card verification.
+- Main menu logo spacing.
+
+### Changed
+- JSON writes use unique temporary files, flush data before replacement and attempt cleanup on failure.
+- Existing game and settings schemas remain unchanged.
+
+### Known limitations
+- Concurrent processes writing shared JSON data are not supported.
+- Caller and player sessions remain independent.
+
 ## Beta 0.12
 
 ### Added
