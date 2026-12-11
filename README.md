@@ -2,11 +2,42 @@
 
 ## A Python Programming Teaching Aid
 
-**Current Version: Beta 0.11 | Cards, Claims, and Corners | Active Development**
+**Current Version: Beta 0.12 | Style, Settings, and Accessibility | Active Development**
 
 Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-## What's New in Beta 0.11?
+## What's New in Beta 0.12?
+
+- Dedicated Settings menu (option 7); Exit remains option 6.
+- Persistent preferences in settings.json in the existing .pythonbingo home directory.
+- Four ANSI color themes: Classic, High contrast, Blue and yellow, and Monochrome.
+- Three number-marking styles: Color only, Color + symbols, and Symbols only. The default is Color + symbols; symbols are automatically used when color is unavailable.
+- Unicode or ASCII interface, with encoding-aware fallback for decorative characters.
+- Support for the NO_COLOR environment variable to suppress ANSI colors.
+- Independent startup animation toggle and ball-picker speeds: Off, Fast, Normal and Slow.
+- Optional screen clearing.
+- Configurable default game type and card count; press ENTER at the relevant selection prompt to accept the default.
+- Restore default settings with confirmation.
+- Validation of preferences, temporary-file replacement, and recovery to defaults when settings cannot be read.
+
+Settings changes are applied after successful saving. A missing settings file uses built-in defaults; an invalid file is preserved until the user successfully saves preferences. The game-save schema is unchanged from Beta 0.11.
+
+### Settings reference
+
+| Preference | Default | Available choices |
+|---|---|---|
+| Color theme | Classic | Classic, High contrast, Blue and yellow, Monochrome |
+| Display | Unicode | Unicode, ASCII |
+| Startup animation | On | On, Off |
+| Ball picker speed | Normal | Off, Fast, Normal, Slow |
+| Number marking | Color + symbols | Color only, Color + symbols, Symbols only |
+| Default game | Vertical | All seven winning patterns |
+| Default cards | 1 | 1–4 |
+| Clear screen | On | On, Off |
+
+Select option 7 from the main menu, then select a numbered setting. Use Q to return. Option 9 restores defaults after confirmation. Actual contrast and Unicode rendering depend on the terminal and font; the high-contrast palette is not a guarantee of accessibility compliance.
+
+## Previous milestone: Beta 0.11
 
 - Play one to four cards simultaneously; each entered call marks all matching cards.
 - Cycle cards with N; winning claims check every card.
@@ -53,14 +84,15 @@ Use `python3 bingo.py` if required on your system. Windows Terminal, macOS Termi
 | 4 | View Game History |
 | 5 | About Python Bingo |
 | 6 | Exit |
+| 7 | Settings |
 
-The startup logo animates once on launch. Set `ANIMATE = False` in the source to disable both startup and ball-picker animations.
+The startup logo animates once on launch if enabled. Use Settings to control startup animation and picker speed independently. The source-level `ANIMATE = False` switch also disables both animations.
 
 ## Playing Bingo
 
 ### Caller Station
 
-Choose the winning pattern before drawing. The dashboard displays the selected pattern, last ball, eight recent calls, called and remaining counts, and the full 75-number board. Called numbers are green. The animation previews available balls without removing them; only the final selection removes a ball.
+Choose the winning pattern before drawing. The dashboard displays the selected pattern, last ball, eight recent calls, called and remaining counts, and the full 75-number board. Called numbers use the selected marking style and theme. Choose Color only with the Classic theme to restore the green-only caller board. The animation previews available balls without removing them; only the final selection removes a ball.
 
 | Command | Action |
 |---|---|
@@ -74,7 +106,7 @@ The session automatically ends when all 75 balls have been called. The caller sh
 
 ### Player Station
 
-Choose the same pattern as the caller and select one to four random 5 × 5 cards. Press N to cycle through cards. Each valid call is applied to all cards. The FREE center is automatically marked. Enter calls such as B7 or G55; matching numbers are marked in red. The application validates input and prevents duplicate marks.
+Choose the same pattern as the caller and select one to four random 5 × 5 cards. Press N to cycle through cards. Each valid call is applied to all cards. The FREE center is automatically marked. Enter calls such as B7 or G55; matching numbers are marked using the selected theme and marking style. The application validates input and prevents duplicate marks.
 
 | Column | Range |
 |---|---|
@@ -112,6 +144,7 @@ Progress is saved automatically when a session starts and during play. Manual sa
 
 ```text
 .pythonbingo/
+    settings.json
     saved_games.json
     game_history.json
 ```
@@ -144,6 +177,9 @@ Leaving with X does not delete existing autosaves. Interrupted sessions can be r
 | hashlib and SHA-256 | Deterministic card fingerprints |
 | csv | Exporting completed-session reports |
 | Modulo | Cycling through cards |
+| Configuration dictionaries and validation | Persistent preferences and defaults |
+| Environment variables and encoding | NO_COLOR and Unicode fallback |
+| Multipliers | Adjustable animation speed |
 | Exception handling | Invalid input, file errors and interruption |
 
 ### Separation of Data and Presentation
@@ -169,6 +205,9 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 | card_id, verify_card, enter_claim | Fingerprints and actual-call verification |
 | player_cards, validate_card | Multiple cards and legacy record migration |
 | clearscreen | Terminal control |
+| validate_settings, apply_settings, load_settings, save_settings | Preferences and theme management |
+| symbol, show_symbols, paint_mark | Accessible presentation |
+| choose_setting, settings_menu | Preferences interface |
 | timestamp, new_game | Session metadata |
 | read_records, write_records, validate_game | JSON storage and validation |
 | save_game, autosave, finish_game | Session persistence and completion |
@@ -190,7 +229,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 - Player claims validate locally marked cells. Caller verification checks actual draw history, but a card fingerprint does not prove that the card was registered before the game started.
 - Simultaneous processes writing the same data files are not supported safely.
 - File errors can prevent saving or recording completion; users should heed error messages.
-- ANSI colors and emoji rendering vary by terminal; color-only marking may be inaccessible.
+- ANSI colors and emoji rendering vary by terminal. Symbol marking and ASCII mode offer alternatives; color-only marking may still be difficult to distinguish.
 - The repository does not yet include an automated test suite.
 
 ## Proposed Roadmap
@@ -199,7 +238,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 |---|---|
 | Beta 0.10 | Personality and persistence |
 | Beta 0.11 | Cards, claims, corners, reports and saved-game management |
-| Beta 0.12 | Customization and accessibility |
+| Beta 0.12 | Style, settings and accessibility |
 | Beta 0.13 | Automated testing and code refinement |
 | Version 1.0 | First stable release |
 
