@@ -4,11 +4,15 @@
 
 ## A Python Programming Teaching Aid
 
-**Current Version: 1.0 RC1 | First stable release candidate | Feature freeze**
+**Current Version: 1.0 | First stable version**
 
 Python Bingo is a terminal-based application developed as a teaching aid for introductory Python programming students. The project demonstrates how familiar programming concepts combine into a complete application through incremental releases, debugging, and practical software development.
 
-## Version 1.0 RC1
+## Version 1.0
+
+The first stable version brings together the complete feature set developed through the beta series and RC1. Gameplay, settings, and saved-game formats are unchanged from RC1. This promotion updates the application version and documentation without introducing new gameplay features. The 26-test regression suite and six-environment CI matrix remain in place. See the [Releases page](https://github.com/thomasmacmullen-dotcom/pythonbingo/releases) for published versions and [GitHub Actions](https://github.com/thomasmacmullen-dotcom/pythonbingo/actions) for verification results.
+
+## Previous milestone: Version 1.0 RC1
 
 The first release candidate retains Beta 0.13 gameplay and data formats. It adds the MIT License, final version identifiers, expanded regression coverage and release documentation. The candidate has passed local acceptance testing and the RC1 GitHub Actions workflow. No new gameplay features are introduced.
 
@@ -35,7 +39,7 @@ From the repository directory:
 python -m unittest -v
 ```
 
-The tests isolate storage in temporary directories, covering winning patterns, card validation, caller claims, final-ball handling, persistence, settings, legacy migration, multiple cards, and CSV export. All 26 RC1 tests passed locally. The existing game-save format is unchanged.
+The tests isolate storage in temporary directories, covering winning patterns, card validation, caller claims, final-ball handling, persistence, settings, legacy migration, multiple cards, and CSV export. All 26 RC1 tests passed locally; the same regression suite is retained for Version 1.0 with its version assertion updated. The existing game-save format is unchanged.
 
 ## Previous milestone: Beta 0.12
 
@@ -265,7 +269,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 - ANSI colors and emoji rendering vary by terminal. Symbol marking and ASCII mode offer alternatives; color-only marking may still be difficult to distinguish.
 - Automated regression tests are included; visual terminal compatibility requires manual testing.
 
-## Proposed Roadmap
+## Development milestones
 
 | Version | Focus |
 |---|---|
@@ -276,7 +280,7 @@ Horizontal Bingo examines a fixed row across the five columns. Vertical and diag
 | Version 1.0 RC1 | Final release candidate |
 | Version 1.0 | First stable release |
 
-Future milestones are proposed, not guarantees.
+Future maintenance releases may address defects or compatibility issues. New gameplay features are outside the Version 1.0 scope.
 
 ## Development Philosophy
 

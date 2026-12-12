@@ -132,9 +132,9 @@ class BingoTests(unittest.TestCase):
 
 
     def test_release_version_and_logo(self):
-        self.assertEqual(b.VERSION, "1.0 RC1")
+        self.assertEqual(b.VERSION, "1.0")
         b.logo()
-        self.assertIn("Version 1.0 RC1", self.output.getvalue())
+        self.assertIn("Version 1.0", self.output.getvalue())
 
     def test_legacy_caller_without_pattern(self):
         g = self.caller(['B1'])

@@ -1,5 +1,5 @@
 ############# Python Bingo ######################
-# Version 1.0 RC1
+# Version 1.0
 # Changes:
 # 1. Redesigned main menu and animated startup
 # 2. Added JSON save and resume for caller and player
@@ -31,7 +31,7 @@ BLUE = "\033[34m"
 MAGENTA = "\033[35m"
 CYAN = "\033[36m"
 BOLD = "\033[1m"
-VERSION = "1.0 RC1"
+VERSION = "1.0"
 ANIMATE = True
 DATA_DIR = Path.home() / ".pythonbingo"
 SAVE_FILE = DATA_DIR / "saved_games.json"
